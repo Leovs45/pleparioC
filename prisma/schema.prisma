@@ -1,0 +1,74 @@
+// Prisma Schema — define los modelos de datos de la aplicación.
+// Prisma lee este archivo y genera el cliente TypeScript que usamos en el código.
+// Cada modelo se convierte en una tabla en la base de datos SQLite.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── RECIPE ───────────────────────────────────────────────────────────────────
+// Una receta de panificado. Puede tener muchos ingredientes y un prefermento opcional.
+model Recipe {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  notes       String?
+  coverImage  String?  // ruta relativa, ej: /uploads/abc.jpg
+  steps       String?  // HTML del editor de texto rico (TipTap)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relaciones (1 receta → muchos ingredientes, 1 prefermento opcional, muchas pruebas)
+  ingredients RecipeIngredient[]
+  preferment  Preferment?
+  trials      RecipeTrial[]
+}
+
+// ─── RECIPE INGREDIENT ────────────────────────────────────────────────────────
+// Un ingrediente dentro de una receta.
+// isFlour = true indica que este ingrediente suma al 100% de la base panadero.
+model RecipeIngredient {
+  id        String @id @default(cuid())
+  recipeId  String
+  recipe    Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  name      String
+  grams     Float
+  isFlour   Boolean @default(false)
+  category  String  @default("OTHER")
+  sortOrder Int     @default(0)
+}
+
+// ─── PREFERMENT ───────────────────────────────────────────────────────────────
+// Configuración del prefermento de una receta.
+// No guarda ingredientes propios — en cambio guarda los parámetros para calcularlos.
+// La relación @unique garantiza máximo un prefermento por receta.
+model Preferment {
+  id        String @id @default(cuid())
+  recipeId  String @unique
+  recipe    Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  type                String  @default("POOLISH")  // POOLISH | BIGA | LEVAIN | TANGZHONG
+  flourPct            Float   @default(30)         // % de la harina seleccionada que va al prefermento
+  hydration           Float   @default(100)        // agua / harina del prefermento × 100
+  yeastPct            Float   @default(0.1)        // levadura / harina del prefermento × 100
+  flourIngredientName String?                      // nombre del ingrediente harina usado; null = harina total
+}
+
+// ─── RECIPE TRIAL ─────────────────────────────────────────────────────────────
+// Snapshot de ingredientes guardado como "prueba" de una receta.
+// Los ingredientes se almacenan como JSON-encoded string (SQLite no tiene JSON nativo).
+model RecipeTrial {
+  id          String   @id @default(cuid())
+  recipeId    String
+  recipe      Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  note        String?
+  createdAt   DateTime @default(now())
+  ingredients String   // JSON: [{name, grams, isFlour, category, sortOrder}]
+}
