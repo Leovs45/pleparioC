@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Plepario 🍞
 
-## Getting Started
+Recetario personal, principalmente de panificación. Permite guardar recetas con ingredientes en gramos y porcentaje panadero, fotos, pasos y notas, y el escalado de cualquier receta al peso deseado.
 
-First, run the development server:
+**Live:** https://plepario-656157652493.us-east1.run.app
+
+---
+
+## Funcionalidades
+
+- Crear, editar y eliminar recetas con ingredientes, pasoscon editor de texto enriquecido y foto de portada
+- Cálculo automático de porcentaje panadero
+- Escalado interactivo de recetas por peso total o por harina
+- Asistente de prefermento (Poolish, Biga, Levain) y tangzhong
+- Guardar "pruebas" — snapshots de una receta con modificaciones y notas
+- Panel de administración protegido por contraseña; las recetas son públicas y de solo lectura para visitantes, con la funcionalidad de escalado a disposición
+
+---
+
+## Stack
+
+| Capa | Tecnología |
+|---|---|
+| Framework | Next.js 16 (App Router) |
+| Lenguaje | TypeScript |
+| Estilos | Tailwind CSS 4 |
+| Editor de texto | TipTap |
+| ORM | Prisma 6 |
+| Base de datos | PostgreSQL (AWS RDS) |
+| Almacenamiento de imágenes | AWS S3 |
+| Deploy | GCP Cloud Run (contenedor Docker) |
+| Registro de imágenes | GCP Artifact Registry |
+
+---
+
+## Desarrollo local
+
+1. Clonar el repositorio
+2. Instalar dependencias:
+   ```bash
+   npm install
+   ```
+3. Copiar `.env.example` a `.env` y completar las variables
+4. Crear las tablas en la base de datos:
+   ```bash
+   npx prisma db push
+   ```
+5. Correr el servidor de desarrollo:
+   ```bash
+   npm run dev
+   ```
+
+---
+
+## Deploy
+
+La app corre en un contenedor Docker en GCP Cloud Run. Para deployar cambios:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+docker build -t plepario .
+docker tag plepario:latest us-east1-docker.pkg.dev/plepario-app/plepario/plepario:latest
+docker push us-east1-docker.pkg.dev/plepario-app/plepario/plepario:latest
+gcloud run deploy plepario --image us-east1-docker.pkg.dev/plepario-app/plepario/plepario:latest --region us-east1
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Notas
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Este es mi primer deploy a producción. Aprendí cosas de Docker, GCP Cloud Run, AWS RDS y S3 construyendo este proyecto.
