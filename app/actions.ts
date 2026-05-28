@@ -19,6 +19,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
+import { requireAuth } from '@/lib/auth'
 
 // ─── TIPOS ───────────────────────────────────────────────────────────────────
 // Definimos los tipos de datos que aceptan las acciones.
@@ -53,6 +54,7 @@ type RecipeInput = {
 
 // ─── CREAR RECETA ─────────────────────────────────────────────────────────────
 export async function createRecipe(data: RecipeInput) {
+  await requireAuth()
   const recipe = await prisma.recipe.create({
     data: {
       name: data.name.trim(),
@@ -96,6 +98,7 @@ export async function createRecipe(data: RecipeInput) {
 
 // ─── ACTUALIZAR RECETA ────────────────────────────────────────────────────────
 export async function updateRecipe(id: string, data: RecipeInput) {
+  await requireAuth()
   await prisma.recipe.update({
     where: { id },
     data: {
@@ -148,6 +151,7 @@ export async function updateRecipe(id: string, data: RecipeInput) {
 
 // ─── BORRAR RECETA ────────────────────────────────────────────────────────────
 export async function deleteRecipe(id: string) {
+  await requireAuth()
   // El onDelete: Cascade en el schema se encarga de borrar también
   // los ingredientes y el prefermento asociados automáticamente.
   await prisma.recipe.delete({ where: { id } })
@@ -169,6 +173,7 @@ export async function saveRecipeTrial(
   recipeId: string,
   data: { note: string | null; ingredients: TrialIngredient[] }
 ) {
+  await requireAuth()
   await prisma.recipeTrial.create({
     data: {
       recipeId,
@@ -180,6 +185,7 @@ export async function saveRecipeTrial(
 }
 
 export async function deleteRecipeTrial(id: string, recipeId: string) {
+  await requireAuth()
   await prisma.recipeTrial.delete({ where: { id } })
   revalidatePath(`/recipes/${recipeId}`)
 }

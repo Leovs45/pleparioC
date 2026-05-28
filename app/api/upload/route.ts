@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { writeFile, mkdir } from 'node:fs/promises'
-import path from 'path'
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+import { isAuthenticated } from '@/lib/auth'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const MAX_SIZE_MB = 10
 
+const s3 = new S3Client({ region: process.env.AWS_REGION! })
+
 export async function POST(req: NextRequest) {
+  if (!(await isAuthenticated())) {
+    return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  }
+
   const formData = await req.formData()
   const file = formData.get('image') as File | null
 
@@ -23,11 +29,15 @@ export async function POST(req: NextRequest) {
   const buffer = Buffer.from(bytes)
 
   const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg'
-  const filename = `${crypto.randomUUID()}.${ext}`
-  const uploadDir = path.join(process.cwd(), 'public', 'uploads')
+  const key = `uploads/${crypto.randomUUID()}.${ext}`
 
-  await mkdir(uploadDir, { recursive: true })
-  await writeFile(path.join(uploadDir, filename), buffer)
+  await s3.send(new PutObjectCommand({
+    Bucket: process.env.S3_BUCKET_NAME!,
+    Key: key,
+    Body: buffer,
+    ContentType: file.type,
+  }))
 
-  return NextResponse.json({ url: `/uploads/${filename}` })
+  const url = `https://${process.env.S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`
+  return NextResponse.json({ url })
 }

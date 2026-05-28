@@ -7,9 +7,11 @@ import { calcBakerPercentages, getTotalFlourGrams } from '@/lib/baker'
 import RecipeScratchpad from '@/components/RecipeScratchpad'
 import DeleteButton from '@/components/DeleteButton'
 import { deleteRecipeTrial } from '@/app/actions'
+import { isAuthenticated } from '@/lib/auth'
 
 export default async function RecipePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  const admin = await isAuthenticated()
 
   const recipe = await prisma.recipe.findUnique({
     where: { id },
@@ -39,15 +41,17 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
             <p className="text-stone-500 mt-1">{recipe.description}</p>
           )}
         </div>
-        <div className="flex gap-2 shrink-0">
-          <Link
-            href={`/recipes/${id}/edit`}
-            className="px-4 py-1.5 rounded-md border border-stone-300 text-stone-600 hover:bg-stone-100 transition-colors text-sm"
-          >
-            Editar
-          </Link>
-          <DeleteButton recipeId={id} />
-        </div>
+        {admin && (
+          <div className="flex gap-2 shrink-0">
+            <Link
+              href={`/recipes/${id}/edit`}
+              className="px-4 py-1.5 rounded-md border border-stone-300 text-stone-600 hover:bg-stone-100 transition-colors text-sm"
+            >
+              Editar
+            </Link>
+            <DeleteButton recipeId={id} />
+          </div>
+        )}
       </div>
 
       {/* Cover image */}
@@ -65,6 +69,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
       {recipe.ingredients.length > 0 && (
         <RecipeScratchpad
           recipeId={id}
+          isAdmin={admin}
           ingredients={recipe.ingredients}
           savedPreferment={
             recipe.preferment
@@ -196,16 +201,18 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
                       Harina base: {totalFlour}g
                     </p>
                   )}
-                  <div className="px-5 py-3 border-t border-stone-100 flex justify-end">
-                    <form action={deleteTrial}>
-                      <button
-                        type="submit"
-                        className="text-xs text-stone-400 hover:text-red-500 transition-colors"
-                      >
-                        Eliminar prueba
-                      </button>
-                    </form>
-                  </div>
+                  {admin && (
+                    <div className="px-5 py-3 border-t border-stone-100 flex justify-end">
+                      <form action={deleteTrial}>
+                        <button
+                          type="submit"
+                          className="text-xs text-stone-400 hover:text-red-500 transition-colors"
+                        >
+                          Eliminar prueba
+                        </button>
+                      </form>
+                    </div>
+                  )}
                 </div>
               </details>
             )

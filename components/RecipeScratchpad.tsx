@@ -28,6 +28,7 @@ type SavedPreferment = {
 
 type Props = {
   recipeId: string
+  isAdmin: boolean
   ingredients: Ingredient[]
   savedPreferment: SavedPreferment | null
 }
@@ -53,7 +54,7 @@ function toRows(ingredients: Ingredient[], totalFlour: number): Row[] {
   }))
 }
 
-export default function RecipeScratchpad({ recipeId, ingredients, savedPreferment }: Props) {
+export default function RecipeScratchpad({ recipeId, isAdmin, ingredients, savedPreferment }: Props) {
   const origTotalFlour = getTotalFlourGrams(ingredients)
   const origTotalDough = getTotalDoughGrams(ingredients)
   const origWater = ingredients.filter((i) => i.category === 'WATER').reduce((s, i) => s + i.grams, 0)
@@ -279,13 +280,15 @@ export default function RecipeScratchpad({ recipeId, ingredients, savedPrefermen
                   Resetear
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => setShowModal(true)}
-                className="px-3 py-1.5 rounded-md bg-amber-600 text-white text-sm hover:bg-amber-700 transition-colors font-medium"
-              >
-                Guardar prueba
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setShowModal(true)}
+                  className="px-3 py-1.5 rounded-md bg-amber-600 text-white text-sm hover:bg-amber-700 transition-colors font-medium"
+                >
+                  Guardar prueba
+                </button>
+              )}
             </div>
           </div>
         </div>
